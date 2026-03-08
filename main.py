@@ -55,6 +55,25 @@ async def broadcast_progress(progress: dict):
         ws_clients.remove(ws)
 
 
+async def broadcast_agent_report(agent_name: str, report_data: dict):
+    """Broadcast an individual agent's completed report over WebSocket."""
+    try:
+        cleaned = _clean_for_json(report_data)
+        payload = json.dumps(cleaned, allow_nan=False, default=str)
+    except Exception:
+        cleaned = _deep_sanitize(report_data)
+        payload = json.dumps(cleaned, allow_nan=False, default=str)
+    message = json.dumps({"type": "agent_report", "agent": agent_name, "data": json.loads(payload)})
+    disconnected = []
+    for ws in ws_clients:
+        try:
+            await ws.send_text(message)
+        except Exception:
+            disconnected.append(ws)
+    for ws in disconnected:
+        ws_clients.remove(ws)
+
+
 @app.get("/")
 async def root():
     """Serve the dashboard."""
@@ -84,7 +103,8 @@ async def analyze_stock(ticker: str):
     try:
         result = await orchestrator.run_full_analysis(
             ticker.upper(),
-            progress_callback=broadcast_progress
+            progress_callback=broadcast_progress,
+            report_callback=broadcast_agent_report
         )
 
         # --- DEBUG: Log raw data before cleaning ---

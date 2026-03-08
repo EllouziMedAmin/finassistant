@@ -36,7 +36,7 @@ class AgentOrchestrator:
         self.cio = CIOAgent()
         self.progress = {}
 
-    async def run_full_analysis(self, ticker: str, progress_callback=None) -> dict:
+    async def run_full_analysis(self, ticker: str, progress_callback=None, report_callback=None) -> dict:
         """Run the complete multi-agent analysis pipeline."""
         start_time = time.time()
         ticker = ticker.upper()
@@ -48,10 +48,14 @@ class AgentOrchestrator:
             if progress_callback:
                 await progress_callback(self.progress)
 
+        async def emit_report(name: str, data: dict):
+            if report_callback:
+                await report_callback(name, data)
+
         # ==========================================
         # PRE-FETCH: Get all market data once (via direct HTTP, no yfinance)
         # ==========================================
-        await update_progress("prefetch", "Fetching market data...")
+        await update_progress("prefetch", f"🔍 Connecting to market feeds for {ticker}...")
         market_data = await fetch_market_data(ticker)
 
         if market_data is None:
@@ -76,7 +80,7 @@ class AgentOrchestrator:
         # ==========================================
         # TIER 1: Data Specialists (parallel)
         # ==========================================
-        await update_progress("tier1", "Running Technical Chartist, Macro Strategist, and Quant Analyst...")
+        await update_progress("tier1", "📊 Technical Chartist is scanning candlestick patterns and key support/resistance levels...")
 
         tier1_context = {"market_data": market_data}
 
@@ -92,17 +96,20 @@ class AgentOrchestrator:
 
         for name, result in zip(["Technical Chartist", "Macro Strategist", "Quant Analyst"], tier1_results):
             if isinstance(result, Exception):
-                all_reports[name] = {"error": str(result), "signal": {"signal": "ERROR", "score": 0}}
+                report = {"error": str(result), "signal": {"signal": "ERROR", "score": 0}}
+                all_reports[name] = report
             else:
                 all_reports[name] = result
                 if isinstance(result, dict) and "chart_paths" in result:
                     all_chart_paths.extend(result["chart_paths"])
+                report = result
+            await emit_report(name, report)
 
         # ==========================================
         # TIER 2: Evaluators (parallel, with Tier 1 context)
         # ==========================================
         await asyncio.sleep(3)  # Cooldown to avoid Gemini rate limits
-        await update_progress("tier2", "Running Risk Sentinel, Fundamental Analyst, and Social Sentiment...")
+        await update_progress("tier2", "⚠️ Risk Sentinel is stress-testing your portfolio against historical crash scenarios...")
 
         tier2_context = {"tier1": all_reports, "market_data": market_data}
 
@@ -118,17 +125,20 @@ class AgentOrchestrator:
 
         for name, result in zip(["Risk Sentinel", "Fundamental Analyst", "Social Sentiment"], tier2_results):
             if isinstance(result, Exception):
-                all_reports[name] = {"error": str(result), "signal": {"signal": "ERROR", "score": 0}}
+                report = {"error": str(result), "signal": {"signal": "ERROR", "score": 0}}
+                all_reports[name] = report
             else:
                 all_reports[name] = result
                 if isinstance(result, dict) and "chart_paths" in result:
                     all_chart_paths.extend(result["chart_paths"])
+                report = result
+            await emit_report(name, report)
 
         # ==========================================
         # TIER 2.5: Agent Debate
         # ==========================================
         await asyncio.sleep(3)  # Cooldown to avoid Gemini rate limits
-        await update_progress("debate", "Agents are debating their findings...")
+        await update_progress("debate", "🗣️ Agents are now debating — bulls vs bears in a live argument...")
 
         try:
             debate_result = await self.debate_room.conduct_debate(all_reports, ticker)
@@ -144,7 +154,7 @@ class AgentOrchestrator:
         # TIER 3: CIO Final Recommendation
         # ==========================================
         await asyncio.sleep(3)  # Cooldown to avoid Gemini rate limits
-        await update_progress("cio", "Chief Investment Officer synthesizing final recommendation...")
+        await update_progress("cio", "🏛️ The CIO is reviewing all evidence and writing the final verdict...")
 
         # Get current price from chartist report
         current_price = 0

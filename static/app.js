@@ -48,6 +48,9 @@ function connectWebSocket() {
         const msg = JSON.parse(event.data);
         if (msg.type === "progress") {
             updatePipelineStatus(msg.data);
+            addThought(msg.data.detail);
+        } else if (msg.type === "agent_report") {
+            handleStreamedReport(msg.agent, msg.data);
         }
     };
 
@@ -105,9 +108,20 @@ async function runAnalysis() {
     document.getElementById("mainContent").style.display = "none";
     document.getElementById("pipelineTicker").textContent = ticker;
 
-    // Reset pipeline
+    // Reset pipeline + thoughts
     document.querySelectorAll(".pipeline-agent").forEach(a => a.setAttribute("data-status", "waiting"));
     document.getElementById("pipelineDetail").textContent = "Initializing agents...";
+    document.getElementById("thoughtsFeed").innerHTML = "";
+    typewriterQueue = [];
+    isTyping = false;
+
+    // Reset all agent panel bodies
+    ["chartist", "strategist", "quant", "risk", "fundamental", "social"].forEach(id => {
+        const body = document.getElementById(`body-${id}`);
+        if (body) body.innerHTML = '<div class="panel-loading">Waiting for analysis...</div>';
+        const sig = document.getElementById(`signal-${id}`);
+        if (sig) sig.textContent = "\u2014";
+    });
 
     try {
         const response = await fetch(`/api/analyze/${ticker}`);
@@ -127,10 +141,88 @@ async function runAnalysis() {
     } finally {
         btn.disabled = false;
         btn.querySelector(".btn-text").textContent = "Analyze";
+        // Hide pipeline status after completion
+        document.getElementById("pipelineStatus").style.display = "none";
     }
 }
 
-// ---- Render Dashboard ----
+// ---- Handle Streamed Agent Reports ----
+const agentPanelMap = {
+    "Technical Chartist": { fn: "renderChartistPanel", id: "chartist" },
+    "Macro Strategist": { fn: "renderStrategistPanel", id: "strategist" },
+    "Quant Analyst": { fn: "renderQuantPanel", id: "quant" },
+    "Risk Sentinel": { fn: "renderRiskPanel", id: "risk" },
+    "Fundamental Analyst": { fn: "renderFundamentalPanel", id: "fundamental" },
+    "Social Sentiment": { fn: "renderSocialPanel", id: "social" },
+};
+
+function handleStreamedReport(agentName, data) {
+    const mapping = agentPanelMap[agentName];
+    if (!mapping) return;
+
+    // Render the individual panel immediately
+    try {
+        const renderFn = window[mapping.fn] || eval(mapping.fn);
+        renderFn(data);
+    } catch (e) {
+        console.warn(`Could not render streamed report for ${agentName}:`, e);
+    }
+
+    // Add a completion thought
+    addThought(`✅ ${agentName} has completed their analysis`);
+}
+
+// ---- Live Thoughts Feed (Typewriter Effect) ----
+let typewriterQueue = [];
+let isTyping = false;
+
+function addThought(text) {
+    if (!text) return;
+    typewriterQueue.push(text);
+    if (!isTyping) processNextThought();
+}
+
+function processNextThought() {
+    if (typewriterQueue.length === 0) {
+        isTyping = false;
+        return;
+    }
+    isTyping = true;
+    const text = typewriterQueue.shift();
+    const feed = document.getElementById("thoughtsFeed");
+    if (!feed) { isTyping = false; return; }
+
+    const item = document.createElement("div");
+    item.className = "thought-item thought-enter";
+    const dot = document.createElement("span");
+    dot.className = "thought-dot";
+    const textSpan = document.createElement("span");
+    textSpan.className = "thought-text";
+    item.appendChild(dot);
+    item.appendChild(textSpan);
+    feed.appendChild(item);
+
+    // Limit to 15 messages
+    while (feed.children.length > 15) feed.removeChild(feed.firstChild);
+
+    // Typewriter: stream character by character
+    let i = 0;
+    const speed = 12; // ms per character
+    function typeChar() {
+        if (i < text.length) {
+            textSpan.textContent += text.charAt(i);
+            i++;
+            feed.scrollTop = feed.scrollHeight;
+            setTimeout(typeChar, speed);
+        } else {
+            // Done typing this thought, process next
+            setTimeout(processNextThought, 100);
+        }
+    }
+    typeChar();
+}
+
+// ---- Render Dashboard (final reconciliation) ----
 function renderDashboard(data) {
     document.getElementById("pipelineStatus").style.display = "none";
     document.getElementById("mainContent").style.display = "block";
