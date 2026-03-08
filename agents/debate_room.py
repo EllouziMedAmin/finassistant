@@ -21,7 +21,7 @@ class DebateRoom:
     """Orchestrates multi-round debates between agents."""
 
     def __init__(self):
-        self.model = genai.GenerativeModel("gemini-2.0-flash")
+        self.model = genai.GenerativeModel("gemini-3-flash-preview")
         self.transcript = []
 
     async def _call_gemini(self, prompt: str, temperature: float = 0.4) -> str:

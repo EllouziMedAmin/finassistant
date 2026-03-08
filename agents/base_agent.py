@@ -26,7 +26,7 @@ class BaseAgent(ABC):
         self.name = name
         self.role = role
         self.expertise = expertise
-        self.model = genai.GenerativeModel("gemini-2.0-flash")
+        self.model = genai.GenerativeModel("gemini-3-flash-preview")
         self._last_report = None
 
     @abstractmethod

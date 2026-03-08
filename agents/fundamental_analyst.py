@@ -115,16 +115,17 @@ class FundamentalAnalystAgent(BaseAgent):
 
     def _get_overview(self, info: dict) -> dict:
         """Extract company overview."""
+        mc = info.get("marketCap")
         return {
-            "name": info.get("shortName", "N/A"),
-            "sector": info.get("sector", "N/A"),
-            "industry": info.get("industry", "N/A"),
-            "market_cap": info.get("marketCap", 0),
-            "market_cap_formatted": self._format_number(info.get("marketCap", 0)),
+            "name": info.get("shortName") or info.get("longName") or "N/A",
+            "sector": info.get("sector") or "",
+            "industry": info.get("industry") or "",
+            "market_cap": mc or 0,
+            "market_cap_formatted": self._format_number(mc) if mc else "",
             "employees": info.get("fullTimeEmployees", "N/A"),
             "country": info.get("country", "N/A"),
             "website": info.get("website", "N/A"),
-            "description": info.get("longBusinessSummary", "N/A")[:300] + "...",
+            "description": (info.get("longBusinessSummary") or "N/A")[:300] + "...",
         }
 
     def _compute_ratios(self, info: dict) -> dict:
@@ -377,38 +378,48 @@ class FundamentalAnalystAgent(BaseAgent):
         chart_paths = []
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
 
+        # Collect available data
+        ratio_names, ratio_values, ratio_colors = [], [], []
+        if ratios.get("pe_trailing"):
+            ratio_names.append("P/E"); ratio_values.append(ratios["pe_trailing"]); ratio_colors.append("#00d4ff")
+        if ratios.get("pb_ratio"):
+            ratio_names.append("P/B"); ratio_values.append(ratios["pb_ratio"]); ratio_colors.append("#ff6b35")
+        if ratios.get("ps_ratio"):
+            ratio_names.append("P/S"); ratio_values.append(ratios["ps_ratio"]); ratio_colors.append("#00e676")
+        if ratios.get("ev_ebitda"):
+            ratio_names.append("EV/EBITDA"); ratio_values.append(ratios["ev_ebitda"]); ratio_colors.append("#ffab40")
+        if ratios.get("peg_ratio"):
+            ratio_names.append("PEG"); ratio_values.append(ratios["peg_ratio"]); ratio_colors.append("#e040fb")
+
+        growth_names, growth_values, growth_colors = [], [], []
+        if growth.get("revenue_yoy"):
+            growth_names.append("Rev YoY"); growth_values.append(growth["revenue_yoy"])
+            growth_colors.append("#00e676" if growth["revenue_yoy"] > 0 else "#ff1744")
+        if growth.get("earnings_yoy"):
+            growth_names.append("Earnings YoY"); growth_values.append(growth["earnings_yoy"])
+            growth_colors.append("#00e676" if growth["earnings_yoy"] > 0 else "#ff1744")
+        if growth.get("revenue_cagr_3y"):
+            growth_names.append("Rev CAGR 3Y"); growth_values.append(growth["revenue_cagr_3y"])
+            growth_colors.append("#00d4ff")
+
+        # Skip chart entirely if no data to plot
+        if not ratio_names and not growth_names:
+            return chart_paths
+
         try:
-            fig, axes = plt.subplots(1, 2, figsize=(14, 5), facecolor="#0a0e27")
+            # Determine subplot layout based on available data
+            has_ratios = len(ratio_names) > 0
+            has_growth = len(growth_names) > 0
+            ncols = (1 if has_ratios else 0) + (1 if has_growth else 0)
+            fig, axes = plt.subplots(1, ncols, figsize=(7 * ncols, 5), facecolor="#0a0e27")
+            if ncols == 1:
+                axes = [axes]
 
-            # Chart 1: Key Ratios
-            ax1 = axes[0]
-            ax1.set_facecolor("#0a0e27")
-            ratio_names = []
-            ratio_values = []
-            ratio_colors = []
+            ax_idx = 0
 
-            if ratios.get("pe_trailing"):
-                ratio_names.append("P/E")
-                ratio_values.append(ratios["pe_trailing"])
-                ratio_colors.append("#00d4ff")
-            if ratios.get("pb_ratio"):
-                ratio_names.append("P/B")
-                ratio_values.append(ratios["pb_ratio"])
-                ratio_colors.append("#ff6b35")
-            if ratios.get("ps_ratio"):
-                ratio_names.append("P/S")
-                ratio_values.append(ratios["ps_ratio"])
-                ratio_colors.append("#00e676")
-            if ratios.get("ev_ebitda"):
-                ratio_names.append("EV/EBITDA")
-                ratio_values.append(ratios["ev_ebitda"])
-                ratio_colors.append("#ffab40")
-            if ratios.get("peg_ratio"):
-                ratio_names.append("PEG")
-                ratio_values.append(ratios["peg_ratio"])
-                ratio_colors.append("#e040fb")
-
-            if ratio_names:
+            if has_ratios:
+                ax1 = axes[ax_idx]; ax_idx += 1
+                ax1.set_facecolor("#0a0e27")
                 bars = ax1.barh(ratio_names, ratio_values, color=ratio_colors, alpha=0.8, height=0.5)
                 ax1.set_title(f"{ticker} — Valuation Ratios", color="white", fontsize=12, fontweight="bold")
                 ax1.tick_params(colors="white")
@@ -418,27 +429,9 @@ class FundamentalAnalystAgent(BaseAgent):
                 for spine in ax1.spines.values():
                     spine.set_color("#333")
 
-            # Chart 2: Growth Metrics
-            ax2 = axes[1]
-            ax2.set_facecolor("#0a0e27")
-            growth_names = []
-            growth_values = []
-            growth_colors = []
-
-            if growth.get("revenue_yoy"):
-                growth_names.append("Rev YoY")
-                growth_values.append(growth["revenue_yoy"])
-                growth_colors.append("#00e676" if growth["revenue_yoy"] > 0 else "#ff1744")
-            if growth.get("earnings_yoy"):
-                growth_names.append("Earnings YoY")
-                growth_values.append(growth["earnings_yoy"])
-                growth_colors.append("#00e676" if growth["earnings_yoy"] > 0 else "#ff1744")
-            if growth.get("revenue_cagr_3y"):
-                growth_names.append("Rev CAGR 3Y")
-                growth_values.append(growth["revenue_cagr_3y"])
-                growth_colors.append("#00d4ff")
-
-            if growth_names:
+            if has_growth:
+                ax2 = axes[ax_idx]
+                ax2.set_facecolor("#0a0e27")
                 bars = ax2.barh(growth_names, growth_values, color=growth_colors, alpha=0.8, height=0.5)
                 ax2.set_title(f"{ticker} — Growth Metrics (%)", color="white", fontsize=12, fontweight="bold")
                 ax2.tick_params(colors="white")

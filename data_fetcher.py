@@ -218,7 +218,7 @@ class MarketDataFetcher:
         url = f"https://query2.finance.yahoo.com/v10/finance/quoteSummary/{ticker}"
         params = {
             "modules": (
-                "assetProfile,summaryProfile,summaryDetail,"
+                "assetProfile,summaryProfile,summaryDetail,price,"
                 "financialData,defaultKeyStatistics,calendarEvents,"
                 "incomeStatementHistory,balanceSheetHistory,"
                 "cashflowStatementHistory,recommendationTrend,"
@@ -251,6 +251,8 @@ class MarketDataFetcher:
             info.update(self._extract_financial_data(modules))
             info.update(self._extract_key_statistics(modules))
             info.update(self._extract_insider_data(modules))
+            # Price module as fallback for marketCap, shortName, etc
+            self._apply_price_fallbacks(info, modules)
 
             return info
 
@@ -274,6 +276,32 @@ class MarketDataFetcher:
             "averageVolume": self._raw_val(sd.get("averageVolume")),
             "priceToSalesTrailing12Months": self._raw_val(sd.get("priceToSalesTrailing12Months")),
         }
+
+    def _apply_price_fallbacks(self, info: dict, modules: dict):
+        """Fill missing fields from the 'price' module (always has marketCap, shortName)."""
+        price = modules.get("price", {})
+        if not price:
+            return
+
+        # Market cap — most reliable source
+        if not info.get("marketCap"):
+            info["marketCap"] = self._raw_val(price.get("marketCap"))
+
+        # Short name
+        if not info.get("shortName"):
+            info["shortName"] = price.get("shortName", "")
+
+        # Long name
+        if not info.get("longName"):
+            info["longName"] = price.get("longName", "")
+
+        # Regular market price
+        if not info.get("regularMarketPrice"):
+            info["regularMarketPrice"] = self._raw_val(price.get("regularMarketPrice"))
+
+        # Currency
+        if not info.get("currency"):
+            info["currency"] = price.get("currency", "USD")
 
     def _extract_profile(self, modules: dict) -> dict:
         """Extract company profile."""

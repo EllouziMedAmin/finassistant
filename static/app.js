@@ -569,11 +569,54 @@ function renderStrategistPanel(data) {
         });
     }
 
-    // Macro analysis
+    // Macro analysis (structured rendering)
     if (data.macro_analysis) {
         html += `<h4>Macro Analysis</h4>`;
-        const macro = typeof data.macro_analysis === "string" ? data.macro_analysis : JSON.stringify(data.macro_analysis, null, 2);
-        html += `<div class="interpretation-text">${macro}</div>`;
+        const macro = typeof data.macro_analysis === "string"
+            ? (() => { try { return JSON.parse(data.macro_analysis); } catch (e) { return null; } })()
+            : data.macro_analysis;
+
+        if (macro && typeof macro === "object") {
+            const sectionIcons = {
+                "GEOPOLITICAL RISK ASSESSMENT": "🌍",
+                "MONETARY POLICY IMPACT": "🏦",
+                "SECTOR ROTATION ANALYSIS": "🔄",
+                "EARNINGS QUALITY & GUIDANCE": "📊",
+                "COMPETITIVE LANDSCAPE SHIFTS": "⚔️",
+                "MACRO VERDICT": "🎯"
+            };
+            for (const [key, val] of Object.entries(macro)) {
+                if (!val || typeof val !== "object") continue;
+                const icon = sectionIcons[key] || "📌";
+                const title = key.replace(/_/g, " ");
+                html += `<div class="macro-section">`;
+                html += `<div class="macro-section-title">${icon} ${title}</div>`;
+                if (val.overview) {
+                    html += `<div class="macro-overview">${val.overview}</div>`;
+                }
+                // Render sub-fields as bullet points (skip overview)
+                const subFields = Object.entries(val).filter(([k]) => k !== "overview");
+                if (subFields.length > 0) {
+                    html += `<ul class="macro-bullets">`;
+                    for (const [subKey, subVal] of subFields) {
+                        const label = subKey.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+                        if (Array.isArray(subVal)) {
+                            html += `<li><strong>${label}:</strong><ul>`;
+                            subVal.forEach(item => { html += `<li>${item}</li>`; });
+                            html += `</ul></li>`;
+                        } else {
+                            html += `<li><strong>${label}:</strong> ${subVal}</li>`;
+                        }
+                    }
+                    html += `</ul>`;
+                }
+                html += `</div>`;
+            }
+        } else {
+            // Fallback: plain text
+            const macroText = typeof data.macro_analysis === "string" ? data.macro_analysis : JSON.stringify(data.macro_analysis, null, 2);
+            html += `<div class="interpretation-text">${macroText}</div>`;
+        }
     }
 
     // Interpretation

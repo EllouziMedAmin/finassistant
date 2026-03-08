@@ -1249,3 +1249,65 @@ body {
     font-size: 13px;
     font-style: italic;
 }
+
+/* ---- Macro Analysis Sections ---- */
+.macro-section {
+    margin-bottom: 16px;
+    padding: 14px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-sm);
+}
+
+.macro-section-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--accent-cyan);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 8px;
+}
+
+.macro-overview {
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+    margin-bottom: 10px;
+}
+
+.macro-bullets {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.macro-bullets li {
+    font-size: 12px;
+    color: var(--text-secondary);
+    padding: 4px 0 4px 16px;
+    position: relative;
+    line-height: 1.5;
+}
+
+.macro-bullets li::before {
+    content: "›";
+    position: absolute;
+    left: 4px;
+    color: var(--accent-purple);
+    font-weight: 700;
+}
+
+.macro-bullets li strong {
+    color: var(--text-primary);
+}
+
+.macro-bullets ul {
+    list-style: disc;
+    padding-left: 20px;
+    margin-top: 4px;
+}
+
+.macro-bullets ul li::before {
+    content: none;
+    padding-left: 0;
+}
