@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Finance Assistant — Multi-Agent Intelligence</title>
+    <meta name="description" content="Professional AI-powered multi-agent finance assistant with advanced analytics, chart pattern recognition, and expert investment recommendations.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lightweight-charts@4.1.0/dist/lightweight-charts.standalone.production.js"></script>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="header-left">
+            <div class="logo">
+                <span class="logo-icon">🧠</span>
+                <span class="logo-text">FinAssistant<span class="logo-ai">AI</span></span>
+            </div>
+            <span class="version-badge">v1.0 — 6 Agents</span>
+        </div>
+        <div class="header-center">
+            <div class="search-container">
+                <div class="search-icon">🔍</div>
+                <input type="text" id="tickerInput" class="search-input" placeholder="Enter stock ticker (e.g., AAPL, TSLA, MSFT)" autocomplete="off">
+                <button id="analyzeBtn" class="analyze-btn">
+                    <span class="btn-text">Analyze</span>
+                    <span class="btn-icon">→</span>
+                </button>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="watchlist-toggle" id="watchlistToggle">
+                <span>📋</span> Watchlist
+            </div>
+        </div>
+    </header>
+
+    <!-- Agent Pipeline Status -->
+    <div class="pipeline-status" id="pipelineStatus" style="display: none;">
+        <div class="pipeline-header">
+            <h3>🤖 Agent Pipeline Running...</h3>
+            <span class="pipeline-ticker" id="pipelineTicker"></span>
+        </div>
+        <div class="pipeline-agents">
+            <div class="pipeline-agent" id="pa-chartist" data-status="waiting">
+                <span class="pa-emoji">📊</span>
+                <span class="pa-name">Technical Chartist</span>
+                <div class="pa-indicator"></div>
+            </div>
+            <div class="pipeline-agent" id="pa-strategist" data-status="waiting">
+                <span class="pa-emoji">📰</span>
+                <span class="pa-name">Macro Strategist</span>
+                <div class="pa-indicator"></div>
+            </div>
+            <div class="pipeline-agent" id="pa-quant" data-status="waiting">
+                <span class="pa-emoji">🔢</span>
+                <span class="pa-name">Quant Analyst</span>
+                <div class="pa-indicator"></div>
+            </div>
+            <div class="pipeline-agent" id="pa-risk" data-status="waiting">
+                <span class="pa-emoji">⚠️</span>
+                <span class="pa-name">Risk Sentinel</span>
+                <div class="pa-indicator"></div>
+            </div>
+            <div class="pipeline-agent" id="pa-fundamental" data-status="waiting">
+                <span class="pa-emoji">📋</span>
+                <span class="pa-name">Fundamental</span>
+                <div class="pa-indicator"></div>
+            </div>
+            <div class="pipeline-agent" id="pa-debate" data-status="waiting">
+                <span class="pa-emoji">🗣️</span>
+                <span class="pa-name">Debate Room</span>
+                <div class="pa-indicator"></div>
+            </div>
+            <div class="pipeline-agent" id="pa-cio" data-status="waiting">
+                <span class="pa-emoji">🏛️</span>
+                <span class="pa-name">CIO</span>
+                <div class="pa-indicator"></div>
+            </div>
+        </div>
+        <div class="pipeline-detail" id="pipelineDetail">Initializing agents...</div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="main-content" id="mainContent" style="display: none;">
+
+        <!-- Hero Section: Price + Chart -->
+        <section class="hero-section">
+            <div class="hero-left">
+                <div class="stock-header">
+                    <h1 class="stock-ticker" id="stockTicker">AAPL</h1>
+                    <span class="stock-name" id="stockName"></span>
+                </div>
+                <div class="price-display">
+                    <span class="current-price" id="currentPrice">$0.00</span>
+                    <span class="price-change" id="priceChange">+0.00%</span>
+                </div>
+                <div class="quick-stats" id="quickStats"></div>
+            </div>
+            <div class="hero-right">
+                <div class="chart-container" id="tradingViewChart"></div>
+            </div>
+        </section>
+
+        <!-- CIO Recommendation Card -->
+        <section class="recommendation-section" id="recommendationSection">
+            <div class="rec-card">
+                <div class="rec-header">
+                    <div class="rec-title">
+                        <span class="rec-emoji">🏛️</span>
+                        <h2>CIO Recommendation</h2>
+                    </div>
+                    <div class="rec-action" id="recAction">HOLD</div>
+                </div>
+                <div class="rec-body">
+                    <div class="confidence-gauge">
+                        <svg viewBox="0 0 120 80" class="gauge-svg">
+                            <path d="M 10 70 A 50 50 0 0 1 110 70" fill="none" stroke="#1a1e3a" stroke-width="8" stroke-linecap="round"/>
+                            <path d="M 10 70 A 50 50 0 0 1 110 70" fill="none" stroke="url(#gaugeGradient)" stroke-width="8" stroke-linecap="round" id="gaugeArc" stroke-dasharray="0 157"/>
+                            <defs>
+                                <linearGradient id="gaugeGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                                    <stop offset="0%" style="stop-color:#ff1744"/>
+                                    <stop offset="50%" style="stop-color:#ffab40"/>
+                                    <stop offset="100%" style="stop-color:#00e676"/>
+                                </linearGradient>
+                            </defs>
+                            <text x="60" y="65" text-anchor="middle" fill="white" font-size="18" font-weight="bold" id="gaugeText">0%</text>
+                            <text x="60" y="78" text-anchor="middle" fill="#8892b0" font-size="8">CONFIDENCE</text>
+                        </svg>
+                    </div>
+                    <div class="rec-details">
+                        <div class="rec-summary" id="recSummary">Loading...</div>
+                        <div class="rec-targets" id="recTargets"></div>
+                    </div>
+                </div>
+                <div class="rec-reasons" id="recReasons"></div>
+            </div>
+        </section>
+
+        <!-- Agent Panels -->
+        <section class="agents-grid">
+            <!-- Technical Chartist -->
+            <div class="agent-panel" id="panel-chartist">
+                <div class="panel-header" onclick="togglePanel('chartist')">
+                    <div class="panel-title">
+                        <span class="panel-emoji">📊</span>
+                        <h3>Technical Chartist</h3>
+                    </div>
+                    <div class="panel-signal" id="signal-chartist">—</div>
+                    <div class="panel-toggle">▼</div>
+                </div>
+                <div class="panel-body" id="body-chartist"></div>
+            </div>
+
+            <!-- Macro Strategist -->
+            <div class="agent-panel" id="panel-strategist">
+                <div class="panel-header" onclick="togglePanel('strategist')">
+                    <div class="panel-title">
+                        <span class="panel-emoji">📰</span>
+                        <h3>Macro Strategist</h3>
+                    </div>
+                    <div class="panel-signal" id="signal-strategist">—</div>
+                    <div class="panel-toggle">▼</div>
+                </div>
+                <div class="panel-body" id="body-strategist"></div>
+            </div>
+
+            <!-- Quant Analyst -->
+            <div class="agent-panel" id="panel-quant">
+                <div class="panel-header" onclick="togglePanel('quant')">
+                    <div class="panel-title">
+                        <span class="panel-emoji">🔢</span>
+                        <h3>Quantitative Analyst</h3>
+                    </div>
+                    <div class="panel-signal" id="signal-quant">—</div>
+                    <div class="panel-toggle">▼</div>
+                </div>
+                <div class="panel-body" id="body-quant"></div>
+            </div>
+
+            <!-- Risk Sentinel -->
+            <div class="agent-panel" id="panel-risk">
+                <div class="panel-header" onclick="togglePanel('risk')">
+                    <div class="panel-title">
+                        <span class="panel-emoji">⚠️</span>
+                        <h3>Risk Sentinel</h3>
+                    </div>
+                    <div class="panel-signal" id="signal-risk">—</div>
+                    <div class="panel-toggle">▼</div>
+                </div>
+                <div class="panel-body" id="body-risk"></div>
+            </div>
+
+            <!-- Fundamental Analyst -->
+            <div class="agent-panel" id="panel-fundamental">
+                <div class="panel-header" onclick="togglePanel('fundamental')">
+                    <div class="panel-title">
+                        <span class="panel-emoji">📋</span>
+                        <h3>Fundamental Analyst</h3>
+                    </div>
+                    <div class="panel-signal" id="signal-fundamental">—</div>
+                    <div class="panel-toggle">▼</div>
+                </div>
+                <div class="panel-body" id="body-fundamental"></div>
+            </div>
+        </section>
+
+        <!-- Debate Room -->
+        <section class="debate-section" id="debateSection" style="display: none;">
+            <div class="debate-header">
+                <h2><span>🗣️</span> Agent Debate Room</h2>
+                <div class="debate-consensus" id="debateConsensus">—</div>
+            </div>
+            <div class="debate-voting" id="debateVoting"></div>
+            <div class="debate-transcript" id="debateTranscript"></div>
+        </section>
+
+        <!-- Generated Charts Gallery -->
+        <section class="charts-gallery" id="chartsGallery" style="display: none;">
+            <h2><span>📈</span> Analysis Charts</h2>
+            <div class="charts-grid" id="chartsGrid"></div>
+        </section>
+
+    </main>
+
+    <!-- Watchlist Sidebar -->
+    <aside class="watchlist-sidebar" id="watchlistSidebar">
+        <div class="watchlist-header">
+            <h3>📋 Watchlist</h3>
+            <button class="close-watchlist" id="closeWatchlist">✕</button>
+        </div>
+        <div class="watchlist-add">
+            <input type="text" id="watchlistInput" placeholder="Add ticker...">
+            <button id="addWatchlistBtn">+</button>
+        </div>
+        <div class="watchlist-items" id="watchlistItems"></div>
+    </aside>
+
+    <!-- Welcome Screen -->
+    <div class="welcome-screen" id="welcomeScreen">
+        <div class="welcome-content">
+            <div class="welcome-icon">🧠</div>
+            <h1>AI Finance Assistant</h1>
+            <p class="welcome-subtitle">6 Expert AI Agents Working Together</p>
+            <div class="welcome-agents">
+                <div class="wa-item"><span>📊</span> Technical Chartist</div>
+                <div class="wa-item"><span>📰</span> Macro Strategist</div>
+                <div class="wa-item"><span>🔢</span> Quant Analyst</div>
+                <div class="wa-item"><span>⚠️</span> Risk Sentinel</div>
+                <div class="wa-item"><span>📋</span> Fundamental Analyst</div>
+                <div class="wa-item"><span>🏛️</span> Chief Investment Officer</div>
+            </div>
+            <p class="welcome-hint">Enter a stock ticker above to begin analysis</p>
+            <div class="welcome-features">
+                <div class="wf-item">
+                    <span class="wf-icon">🔬</span>
+                    <span>Chart Pattern Recognition</span>
+                </div>
+                <div class="wf-item">
+                    <span class="wf-icon">📊</span>
+                    <span>Monte Carlo Simulation</span>
+                </div>
+                <div class="wf-item">
+                    <span class="wf-icon">🗣️</span>
+                    <span>Inter-Agent Debate</span>
+                </div>
+                <div class="wf-item">
+                    <span class="wf-icon">💡</span>
+                    <span>Expert Buy/Sell Advice</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>

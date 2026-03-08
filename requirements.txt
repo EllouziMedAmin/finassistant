@@ -1,0 +1,12 @@
+google-generativeai
+yfinance
+fastapi
+uvicorn[standard]
+pandas
+numpy
+ta
+mplfinance
+matplotlib
+scipy
+python-dotenv
+aiohttp
