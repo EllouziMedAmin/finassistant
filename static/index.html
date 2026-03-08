@@ -1,16 +1,21 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AI Finance Assistant — Multi-Agent Intelligence</title>
-    <meta name="description" content="Professional AI-powered multi-agent finance assistant with advanced analytics, chart pattern recognition, and expert investment recommendations.">
+    <meta name="description"
+        content="Professional AI-powered multi-agent finance assistant with advanced analytics, chart pattern recognition, and expert investment recommendations.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet">
     <script src="https://unpkg.com/lightweight-charts@4.1.0/dist/lightweight-charts.standalone.production.js"></script>
-    <link rel="stylesheet" href="/static/style.css">
+    <link rel="stylesheet" href="/static/style.css?v=2">
 </head>
+
 <body>
     <!-- Header -->
     <header class="header">
@@ -19,12 +24,29 @@
                 <span class="logo-icon">🧠</span>
                 <span class="logo-text">FinAssistant<span class="logo-ai">AI</span></span>
             </div>
-            <span class="version-badge">v1.0 — 6 Agents</span>
+            <span class="version-badge">v1.1 — 7 Agents</span>
         </div>
         <div class="header-center">
             <div class="search-container">
                 <div class="search-icon">🔍</div>
-                <input type="text" id="tickerInput" class="search-input" placeholder="Enter stock ticker (e.g., AAPL, TSLA, MSFT)" autocomplete="off">
+                <input type="text" id="tickerInput" class="search-input" list="popularTickers"
+                    placeholder="Enter stock or crypto ticker (e.g., AAPL, TSLA, BTC-USD)" autocomplete="off">
+                <datalist id="popularTickers">
+                    <option value="AAPL">Apple Inc.</option>
+                    <option value="MSFT">Microsoft Corp.</option>
+                    <option value="NVDA">NVIDIA Corp.</option>
+                    <option value="TSLA">Tesla, Inc.</option>
+                    <option value="AMZN">Amazon.com, Inc.</option>
+                    <option value="GOOGL">Alphabet Inc.</option>
+                    <option value="META">Meta Platforms</option>
+                    <option value="NFLX">Netflix, Inc.</option>
+                    <option value="AMD">Advanced Micro Devices</option>
+                    <option value="COIN">Coinbase Global</option>
+                    <option value="MSTR">MicroStrategy</option>
+                    <option value="BTC-USD">Bitcoin</option>
+                    <option value="ETH-USD">Ethereum</option>
+                    <option value="SOL-USD">Solana</option>
+                </datalist>
                 <button id="analyzeBtn" class="analyze-btn">
                     <span class="btn-text">Analyze</span>
                     <span class="btn-icon">→</span>
@@ -68,6 +90,11 @@
             <div class="pipeline-agent" id="pa-fundamental" data-status="waiting">
                 <span class="pa-emoji">📋</span>
                 <span class="pa-name">Fundamental</span>
+                <div class="pa-indicator"></div>
+            </div>
+            <div class="pipeline-agent" id="pa-social" data-status="waiting">
+                <span class="pa-emoji">💬</span>
+                <span class="pa-name">Social Sentiment</span>
                 <div class="pa-indicator"></div>
             </div>
             <div class="pipeline-agent" id="pa-debate" data-status="waiting">
@@ -118,16 +145,19 @@
                 <div class="rec-body">
                     <div class="confidence-gauge">
                         <svg viewBox="0 0 120 80" class="gauge-svg">
-                            <path d="M 10 70 A 50 50 0 0 1 110 70" fill="none" stroke="#1a1e3a" stroke-width="8" stroke-linecap="round"/>
-                            <path d="M 10 70 A 50 50 0 0 1 110 70" fill="none" stroke="url(#gaugeGradient)" stroke-width="8" stroke-linecap="round" id="gaugeArc" stroke-dasharray="0 157"/>
+                            <path d="M 10 70 A 50 50 0 0 1 110 70" fill="none" stroke="#1a1e3a" stroke-width="8"
+                                stroke-linecap="round" />
+                            <path d="M 10 70 A 50 50 0 0 1 110 70" fill="none" stroke="url(#gaugeGradient)"
+                                stroke-width="8" stroke-linecap="round" id="gaugeArc" stroke-dasharray="0 157" />
                             <defs>
                                 <linearGradient id="gaugeGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-                                    <stop offset="0%" style="stop-color:#ff1744"/>
-                                    <stop offset="50%" style="stop-color:#ffab40"/>
-                                    <stop offset="100%" style="stop-color:#00e676"/>
+                                    <stop offset="0%" style="stop-color:#ff1744" />
+                                    <stop offset="50%" style="stop-color:#ffab40" />
+                                    <stop offset="100%" style="stop-color:#00e676" />
                                 </linearGradient>
                             </defs>
-                            <text x="60" y="65" text-anchor="middle" fill="white" font-size="18" font-weight="bold" id="gaugeText">0%</text>
+                            <text x="60" y="65" text-anchor="middle" fill="white" font-size="18" font-weight="bold"
+                                id="gaugeText">0%</text>
                             <text x="60" y="78" text-anchor="middle" fill="#8892b0" font-size="8">CONFIDENCE</text>
                         </svg>
                     </div>
@@ -206,6 +236,19 @@
                 </div>
                 <div class="panel-body" id="body-fundamental"></div>
             </div>
+
+            <!-- Social Sentiment Analyst -->
+            <div class="agent-panel" id="panel-social">
+                <div class="panel-header" onclick="togglePanel('social')">
+                    <div class="panel-title">
+                        <span class="panel-emoji">💬</span>
+                        <h3>Social Sentiment</h3>
+                    </div>
+                    <div class="panel-signal" id="signal-social">—</div>
+                    <div class="panel-toggle">▼</div>
+                </div>
+                <div class="panel-body" id="body-social"></div>
+            </div>
         </section>
 
         <!-- Debate Room -->
@@ -251,6 +294,7 @@
                 <div class="wa-item"><span>🔢</span> Quant Analyst</div>
                 <div class="wa-item"><span>⚠️</span> Risk Sentinel</div>
                 <div class="wa-item"><span>📋</span> Fundamental Analyst</div>
+                <div class="wa-item"><span>💬</span> Social Sentiment</div>
                 <div class="wa-item"><span>🏛️</span> Chief Investment Officer</div>
             </div>
             <p class="welcome-hint">Enter a stock ticker above to begin analysis</p>
@@ -275,6 +319,7 @@
         </div>
     </div>
 
-    <script src="/static/app.js"></script>
+    <script src="/static/app.js?v=2"></script>
 </body>
+
 </html>

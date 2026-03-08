@@ -61,27 +61,24 @@ function updatePipelineStatus(data) {
     detail.textContent = data.detail || "";
 
     const stage = data.stage;
-    const agents = {
-        "tier1": ["pa-chartist", "pa-strategist", "pa-quant"],
-        "tier2": ["pa-risk", "pa-fundamental"],
-        "debate": ["pa-debate"],
-        "cio": ["pa-cio"],
-    };
+    const tier1 = ["pa-chartist", "pa-strategist", "pa-quant"];
+    const tier2 = ["pa-risk", "pa-fundamental", "pa-social"];
+    const t1t2 = [...tier1, ...tier2];
 
     // Mark completed tiers
     if (stage === "tier2") {
-        setAgentStatus(["pa-chartist", "pa-strategist", "pa-quant"], "done");
-        setAgentStatus(["pa-risk", "pa-fundamental"], "running");
+        setAgentStatus(tier1, "done");
+        setAgentStatus(tier2, "running");
     } else if (stage === "debate") {
-        setAgentStatus(["pa-chartist", "pa-strategist", "pa-quant", "pa-risk", "pa-fundamental"], "done");
+        setAgentStatus(t1t2, "done");
         setAgentStatus(["pa-debate"], "running");
     } else if (stage === "cio") {
-        setAgentStatus(["pa-chartist", "pa-strategist", "pa-quant", "pa-risk", "pa-fundamental", "pa-debate"], "done");
+        setAgentStatus([...t1t2, "pa-debate"], "done");
         setAgentStatus(["pa-cio"], "running");
     } else if (stage === "complete") {
-        setAgentStatus(["pa-chartist", "pa-strategist", "pa-quant", "pa-risk", "pa-fundamental", "pa-debate", "pa-cio"], "done");
+        setAgentStatus([...t1t2, "pa-debate", "pa-cio"], "done");
     } else if (stage === "tier1") {
-        setAgentStatus(["pa-chartist", "pa-strategist", "pa-quant"], "running");
+        setAgentStatus(tier1, "running");
     }
 }
 
@@ -366,6 +363,10 @@ function renderAgentPanels(reports) {
     // Fundamental Analyst
     const fundamental = reports["Fundamental Analyst"];
     if (fundamental) renderFundamentalPanel(fundamental);
+
+    // Social Sentiment
+    const social = reports["Social Sentiment"];
+    if (social) renderSocialPanel(social);
 }
 
 function setSignal(panelId, signal) {
@@ -716,6 +717,43 @@ function renderFundamentalPanel(data) {
     if (data.interpretation) {
         html += `<h4>AI Interpretation</h4>`;
         html += `<div class="interpretation-text">${data.interpretation}</div>`;
+    }
+
+    body.innerHTML = html;
+}
+
+// --- Social Sentiment ---
+function renderSocialPanel(data) {
+    setSignal("social", data.signal);
+    const body = document.getElementById("body-social");
+    let html = "";
+
+    // Overall Sentiment
+    if (data.overall_sentiment) {
+        html += `<h4>Overall Sentiment</h4>`;
+        const color = data.overall_sentiment.includes("BULL") ? "var(--accent-green)" : data.overall_sentiment.includes("BEAR") ? "var(--accent-red)" : "var(--accent-yellow)";
+        html += `<div style="font-size:24px;font-weight:800;font-family:var(--font-mono);color:${color};margin-bottom:8px">${data.overall_sentiment} <span style="font-size:14px">(${data.sentiment_score || 0}/100)</span></div>`;
+    }
+
+    // Key Themes
+    const themes = data.key_themes || [];
+    if (Array.isArray(themes) && themes.length > 0) {
+        html += `<h4>Key Themes</h4>`;
+        themes.forEach(t => {
+            html += `<div class="metric" style="display:block;margin-bottom:6px"><span style="color:var(--text-primary)">• ${t}</span></div>`;
+        });
+    }
+
+    // Retail Sentiment
+    if (data.retail_sentiment) {
+        html += `<h4>Retail Chatter</h4>`;
+        html += `<div class="interpretation-text">${data.retail_sentiment}</div>`;
+    }
+
+    // Executive Summary
+    if (data.executive_summary) {
+        html += `<h4>Executive Summary</h4>`;
+        html += `<div class="interpretation-text">${data.executive_summary}</div>`;
     }
 
     body.innerHTML = html;
