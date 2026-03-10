@@ -20,6 +20,15 @@ FinAssistant orchestrates multiple specialized AI agents to analyze the stock ma
 - **Real-Time Data**: Live market scraping (bypassing rate limits) and social sentiment tracking (Reddit/Twitter via DuckDuckGo Search).
 - **Beautiful Dashboard**: A fast, responsive FastAPI/Vanilla JS web interface summarizing the analysis.
 
+## 📸 Previews
+
+### Landing Page & Dashboard
+![Landing Page](assets/landing_page.png)
+![Dashboard Overview](assets/dashboard.png)
+
+### Floating Chat & AI Agent Interaction
+![Chat Popup](assets/chat_popup.png)
+
 ## ⚙️ Setup & Installation
 
 1. **Clone the repository:**
@@ -34,9 +43,10 @@ FinAssistant orchestrates multiple specialized AI agents to analyze the stock ma
    ```
 
 3. **Set up your environment variables:**
-   Create a `.env` file in the root directory and add your Google Gemini API key:
+   Create a `.env` file in the root directory and add your API keys:
    ```env
-   GEMINI_API_KEY=your_key_here
+   GEMINI_API_KEY=your_gemini_key_here
+   HF_TOKEN=your_huggingface_token_here
    ```
 
 4. **Run the Dashboard:**
