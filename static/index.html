@@ -13,7 +13,7 @@
         href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
         rel="stylesheet">
     <script src="https://unpkg.com/lightweight-charts@4.1.0/dist/lightweight-charts.standalone.production.js"></script>
-    <link rel="stylesheet" href="/static/style.css?v=5">
+    <link rel="stylesheet" href="/static/style.css?v=6">
 </head>
 
 <body>
@@ -269,7 +269,52 @@
             <div class="charts-grid" id="chartsGrid"></div>
         </section>
 
+
     </main>
+
+    <!-- Floating Chat Bubble Button -->
+    <button class="chat-float-btn" id="chatFloatBtn" onclick="toggleChatPopup()" style="display:none;"
+        title="Ask about this report">
+        <span class="chat-float-icon">💬</span>
+        <span class="chat-float-badge" id="chatFloatBadge">AI</span>
+    </button>
+
+    <!-- Floating Chat Popup -->
+    <div class="chat-popup" id="chatPopup">
+        <div class="chat-popup-header">
+            <div class="chat-popup-title">
+                <span>🤖</span>
+                <span>FinAssistant AI</span>
+                <span class="chat-ticker-badge" id="chatTickerBadge"></span>
+            </div>
+            <button class="chat-popup-close" onclick="toggleChatPopup()">✕</button>
+        </div>
+        <div class="chat-section-chips" id="chatSectionChips">
+            <button class="section-chip active" data-section="">All</button>
+            <button class="section-chip" data-section="technical">📊 Technical</button>
+            <button class="section-chip" data-section="macro">📰 Macro</button>
+            <button class="section-chip" data-section="quant">🔢 Quant</button>
+            <button class="section-chip" data-section="risk">⚠️ Risk</button>
+            <button class="section-chip" data-section="fundamental">📋 Fundamental</button>
+            <button class="section-chip" data-section="social">💬 Social</button>
+            <button class="section-chip" data-section="cio">🏛️ CIO</button>
+        </div>
+        <div class="chat-messages" id="chatMessages">
+            <div class="chat-message ai-message">
+                <div class="chat-avatar">🤖</div>
+                <div class="chat-bubble">
+                    Hi! I've reviewed the full analysis. Ask me anything about the report — or click a section above to
+                    focus your question.
+                </div>
+            </div>
+        </div>
+        <div class="chat-input-area">
+            <input type="text" id="chatInput" placeholder="Ask about this analysis..." autocomplete="off">
+            <button id="chatSendBtn" onclick="sendChatMessage()">
+                <span>➤</span>
+            </button>
+        </div>
+    </div>
 
     <!-- Watchlist Sidebar -->
     <aside class="watchlist-sidebar" id="watchlistSidebar">
@@ -321,7 +366,7 @@
         </div>
     </div>
 
-    <script src="/static/app.js?v=5"></script>
+    <script src="/static/app.js?v=6"></script>
 </body>
 
 </html>

@@ -6,9 +6,9 @@ import os
 import json
 import asyncio
 import logging
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Request
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
 
@@ -40,6 +40,13 @@ watchlist = []
 
 # Connected WebSocket clients
 ws_clients: list[WebSocket] = []
+
+# Store latest analysis per ticker for chat agent
+_analysis_cache: dict[str, dict] = {}
+
+# Chat agent singleton
+from agents.chat_agent import ReportChatAgent
+_chat_agent = ReportChatAgent()
 
 
 async def broadcast_progress(progress: dict):
@@ -167,7 +174,11 @@ async def analyze_stock(ticker: str):
             json_str = json.dumps(result, allow_nan=False, default=str)
             logger.info(f"[DEBUG] Deep sanitize fallback used, length={len(json_str)}")
 
-        return JSONResponse(content=json.loads(json_str))
+        # Store cleaned result for chat agent
+        cleaned_data = json.loads(json_str)
+        _analysis_cache[ticker.upper()] = cleaned_data
+
+        return JSONResponse(content=cleaned_data)
 
     except Exception as e:
         logger.error(f"Analysis failed for {ticker}: {e}", exc_info=True)
@@ -175,6 +186,35 @@ async def analyze_stock(ticker: str):
             status_code=500,
             content={"error": str(e), "ticker": ticker}
         )
+
+
+@app.post("/api/chat")
+async def chat_with_report(request: Request):
+    """Stream AI responses about the analysis report via SSE."""
+    body = await request.json()
+    ticker = body.get("ticker", "").upper()
+    question = body.get("question", "")
+    section = body.get("section")  # optional: "technical", "macro", etc.
+
+    if not ticker or not question:
+        return JSONResponse(status_code=400, content={"error": "ticker and question are required"})
+
+    report_data = _analysis_cache.get(ticker)
+    if not report_data:
+        return JSONResponse(status_code=404, content={"error": f"No analysis found for {ticker}. Run an analysis first."})
+
+    async def stream_tokens():
+        try:
+            async for chunk in _chat_agent.ask_streaming(ticker, question, report_data, section):
+                # SSE format: data: <text>\n\n
+                yield f"data: {json.dumps({'text': chunk})}\n\n"
+            yield "data: [DONE]\n\n"
+        except Exception as e:
+            logger.error(f"[Chat] Streaming error: {e}")
+            yield f"data: {json.dumps({'text': f'Error: {str(e)[:100]}'})}\n\n"
+            yield "data: [DONE]\n\n"
+
+    return StreamingResponse(stream_tokens(), media_type="text/event-stream")
 
 
 @app.get("/api/market-data/{ticker}")

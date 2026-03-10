@@ -233,6 +233,7 @@ function renderDashboard(data) {
     renderAgentPanels(data.agent_reports);
     renderDebate(data.debate);
     renderCharts(data.chart_paths);
+    initChat(data.ticker);
 }
 
 // ---- Hero ----
@@ -1034,4 +1035,203 @@ async function removeFromWatchlist(ticker) {
     } catch (e) {
         console.error("Failed to remove from watchlist:", e);
     }
+}
+
+// ================================================
+// ---- Report Q&A Chat Agent ----
+// ================================================
+let chatTicker = "";
+let chatSection = "";
+let chatBusy = false;
+
+function initChat(ticker) {
+    chatTicker = ticker;
+    chatSection = "";
+    chatBusy = false;
+
+    // Show floating bubble
+    const floatBtn = document.getElementById("chatFloatBtn");
+    if (floatBtn) floatBtn.style.display = "flex";
+
+    // Set ticker badge
+    document.getElementById("chatTickerBadge").textContent = ticker;
+
+    // Reset messages to initial greeting
+    const msgs = document.getElementById("chatMessages");
+    msgs.innerHTML = `
+        <div class="chat-message ai-message">
+            <div class="chat-avatar">🤖</div>
+            <div class="chat-bubble">
+                Hi! I've reviewed the full <strong>${ticker}</strong> analysis. Ask me anything about the report — or click a section above to focus your question.
+            </div>
+        </div>`;
+
+    // Section chip handlers
+    document.querySelectorAll(".section-chip").forEach(chip => {
+        chip.addEventListener("click", () => {
+            document.querySelectorAll(".section-chip").forEach(c => c.classList.remove("active"));
+            chip.classList.add("active");
+            chatSection = chip.dataset.section || "";
+
+            // If a specific section is clicked, auto-send a question about it
+            if (chatSection) {
+                const sectionNames = {
+                    technical: "Technical Chartist analysis",
+                    macro: "Macro Strategist analysis",
+                    quant: "Quantitative Analyst statistics",
+                    risk: "Risk Sentinel assessment",
+                    fundamental: "Fundamental Analyst valuation",
+                    social: "Social Sentiment analysis",
+                    cio: "CIO Recommendation"
+                };
+                const name = sectionNames[chatSection] || chatSection;
+                const input = document.getElementById("chatInput");
+                input.value = `Explain the ${name} in detail. What are the key takeaways?`;
+                sendChatMessage();
+            }
+        });
+    });
+
+    // Enter key
+    const input = document.getElementById("chatInput");
+    input.onkeydown = (e) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            sendChatMessage();
+        }
+    };
+}
+
+function toggleChatPopup() {
+    const popup = document.getElementById("chatPopup");
+    const btn = document.getElementById("chatFloatBtn");
+    if (!popup) return;
+    const isOpen = popup.classList.contains("open");
+    if (isOpen) {
+        popup.classList.remove("open");
+        btn && btn.classList.remove("active");
+    } else {
+        popup.classList.add("open");
+        btn && btn.classList.add("active");
+        // Focus input
+        const input = document.getElementById("chatInput");
+        if (input) setTimeout(() => input.focus(), 300);
+        // Scroll messages to bottom
+        const msgs = document.getElementById("chatMessages");
+        if (msgs) msgs.scrollTop = msgs.scrollHeight;
+    }
+}
+
+async function sendChatMessage() {
+    if (chatBusy) return;
+    const input = document.getElementById("chatInput");
+    const question = input.value.trim();
+    if (!question) return;
+
+    chatBusy = true;
+    input.value = "";
+    const sendBtn = document.getElementById("chatSendBtn");
+    sendBtn.disabled = true;
+
+    const msgs = document.getElementById("chatMessages");
+
+    // Add user message
+    const userDiv = document.createElement("div");
+    userDiv.className = "chat-message user-message";
+    userDiv.innerHTML = `
+        <div class="chat-bubble">${escapeHtml(question)}</div>
+        <div class="chat-avatar">👤</div>`;
+    msgs.appendChild(userDiv);
+
+    // Add AI message skeleton with typing indicator
+    const aiDiv = document.createElement("div");
+    aiDiv.className = "chat-message ai-message";
+    aiDiv.innerHTML = `
+        <div class="chat-avatar">🤖</div>
+        <div class="chat-bubble"><span class="typing-indicator"><span></span><span></span><span></span></span></div>`;
+    msgs.appendChild(aiDiv);
+    msgs.scrollTop = msgs.scrollHeight;
+
+    const aiBubble = aiDiv.querySelector(".chat-bubble");
+
+    try {
+        const response = await fetch("/api/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ ticker: chatTicker, question, section: chatSection || undefined })
+        });
+
+        if (!response.ok) {
+            const err = await response.json();
+            aiBubble.textContent = `Error: ${err.error || "Something went wrong"}`;
+            chatBusy = false;
+            sendBtn.disabled = false;
+            return;
+        }
+
+        // Read SSE stream
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let fullText = "";
+        aiBubble.innerHTML = ""; // Clear typing indicator
+
+        while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+
+            const text = decoder.decode(value, { stream: true });
+            const lines = text.split("\n");
+
+            for (const line of lines) {
+                if (line.startsWith("data: ")) {
+                    const payload = line.slice(6).trim();
+                    if (payload === "[DONE]") continue;
+
+                    try {
+                        const data = JSON.parse(payload);
+                        if (data.text) {
+                            fullText += data.text;
+                            aiBubble.innerHTML = renderMarkdown(fullText);
+                            msgs.scrollTop = msgs.scrollHeight;
+                        }
+                    } catch (e) {
+                        // Skip malformed chunks
+                    }
+                }
+            }
+        }
+
+        // Final render
+        if (fullText) {
+            aiBubble.innerHTML = renderMarkdown(fullText);
+        }
+
+    } catch (err) {
+        console.error("Chat error:", err);
+        aiBubble.textContent = "Connection error. Please try again.";
+    }
+
+    chatBusy = false;
+    sendBtn.disabled = false;
+    msgs.scrollTop = msgs.scrollHeight;
+}
+
+function escapeHtml(text) {
+    const div = document.createElement("div");
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+function renderMarkdown(text) {
+    // Simple markdown renderer for chat bubbles
+    return text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+        .replace(/\*(.+?)\*/g, "<em>$1</em>")
+        .replace(/`(.+?)`/g, "<code>$1</code>")
+        .replace(/\n\n/g, "<br><br>")
+        .replace(/\n/g, "<br>")
+        .replace(/- (.+?)(?=<br>|$)/g, "• $1");
 }
